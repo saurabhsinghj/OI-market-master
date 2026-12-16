@@ -1,0 +1,9 @@
+# Versions the app was built and tested with (Python 3.14).
+# Install:  .venv\Scripts\python.exe -m pip install -r requirements.txt
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+httpx==0.29.0
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+anthropic==2.21.0
