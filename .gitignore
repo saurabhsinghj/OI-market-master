@@ -17,3 +17,6 @@ reference/
 *.log
 .vscode/
 .claude/
+
+# project notes kept on this computer only
+PLAN.md

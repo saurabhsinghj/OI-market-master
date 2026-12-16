@@ -112,7 +112,6 @@ backend/tests/        offline_check.py
 frontend/src/         React + TypeScript UI: components/, hover texts in tips/,
                       chart drawing (chartDraw.ts), indicators, option maths (bs.ts)
 scripts/start.ps1     build, run and open the browser (Windows)
-PLAN.md               research, design notes and build status
 ```
 
 At run time the backend creates `backend/runtime/` (Fyers token, SQLite database, log) and `backend/data/cache/`. Both stay on your computer and are ignored by git.
