@@ -1,0 +1,19 @@
+# secrets and per-machine state
+.env
+backend/runtime/
+backend/data/cache/
+
+# environments and build output
+backend/.venv/
+__pycache__/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+
+# frames from the reel used as a style reference (not ours to publish)
+reference/
+
+# logs and editor state
+*.log
+.vscode/
+.claude/

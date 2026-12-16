@@ -1,0 +1,17 @@
+{
+  "_note": "Index members by NSE trading symbol. NIFTY is refreshed daily from niftyindices.com when reachable; this list is the fallback. SENSEX has no free machine-readable source: update it after each BSE rebalance (June/December) by adding a dated entry to 'changes'. Weights are estimated from prices; no need to enter them.",
+  "NIFTY": ["ADANIENT", "ADANIPORTS", "APOLLOHOSP", "ASIANPAINT", "AXISBANK", "BAJAJ-AUTO", "BAJFINANCE", "BAJAJFINSV",
+            "BEL", "BHARTIARTL", "BSE", "CIPLA", "COALINDIA", "DRREDDY", "EICHERMOT", "ETERNAL", "GRASIM", "HCLTECH",
+            "HDFCBANK", "HDFCLIFE", "HINDALCO", "HINDUNILVR", "ICICIBANK", "INDIGO", "INFY", "ITC", "JIOFIN",
+            "JSWSTEEL", "KOTAKBANK", "LT", "M&M", "MARUTI", "MAXHEALTH", "NESTLEIND", "NTPC", "ONGC", "POWERGRID",
+            "RELIANCE", "SBILIFE", "SBIN", "SHRIRAMFIN", "SUNPHARMA", "TATACONSUM", "TMPV", "TATASTEEL", "TCS",
+            "TECHM", "TITAN", "TRENT", "ULTRACEMCO"],
+  "SENSEX": ["ADANIPORTS", "ASIANPAINT", "AXISBANK", "BAJAJFINSV", "BAJFINANCE", "BEL", "BHARTIARTL", "ETERNAL",
+             "HCLTECH", "HDFCBANK", "HINDUNILVR", "ICICIBANK", "INDIGO", "INFY", "ITC", "KOTAKBANK", "LT", "M&M",
+             "MARUTI", "NTPC", "POWERGRID", "RELIANCE", "SBIN", "SUNPHARMA", "TATASTEEL", "TCS", "TECHM",
+             "TITAN", "TRENT", "ULTRACEMCO"],
+  "changes": [
+    {"index": "SENSEX", "from": "2026-12-21", "add": ["SHRIRAMFIN"], "remove": ["TRENT"],
+     "source": "BSE Index Services, announced 20 Nov 2026"}
+  ]
+}

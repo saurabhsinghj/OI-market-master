@@ -1,0 +1,225 @@
+symbol,sector,industry
+360ONE,Cap Mkts,Wealth & AMC
+ABB,Cap Goods,Electrical Equipment
+ABCAPITAL,NBFC,Diversified Finance
+ACUTAAS,Chemicals,Specialty Chemicals
+ADANIENSOL,Power,Power Transmission
+ADANIENT,Others,Conglomerate
+ADANIGREEN,Power,Renewables
+ADANIPORTS,Logistics,Ports
+ADANIPOWER,Power,Power Generation
+ALKEM,Pharma,Pharma
+AMBER,Consumer,EMS
+AMBUJACEM,Cement,Cement
+ANANDRATHI,Cap Mkts,Wealth & AMC
+ANGELONE,Cap Mkts,Brokers
+APARINDS,Cap Goods,Cables & Wires
+APLAPOLLO,Metal,Steel
+APOLLOHOSP,Pharma,Healthcare Services
+ASHOKLEY,Auto,Commercial Vehicles
+ASIANPAINT,Consumer,Paints
+ASTRAL,Cap Goods,Building Materials
+ATHERENERG,Auto,2-Wheelers
+AUBANK,Bank,Private Bank
+AUROPHARMA,Pharma,Pharma
+AXISBANK,Bank,Private Bank
+BAJAJ-AUTO,Auto,2-Wheelers
+BAJAJFINSV,NBFC,Diversified Finance
+BAJFINANCE,NBFC,Consumer Finance
+BANDHANBNK,Bank,Private Bank
+BANKBARODA,PSU Bank,PSU Bank
+BANKINDIA,PSU Bank,PSU Bank
+BDL,Defence,Defence
+BEL,Defence,Defence
+BHARATFORG,Auto,Auto Ancillary
+BHARTIARTL,Telecom,Telecom
+BHEL,Cap Goods,Heavy Electrical
+BIOCON,Pharma,Pharma
+BLUESTARCO,Consumer,Consumer Durables
+BOSCHLTD,Auto,Auto Ancillary
+BPCL,Oil & Gas,Oil Marketing
+BRITANNIA,FMCG,Food
+BSE,Cap Mkts,Exchanges & Depositories
+CAMS,Cap Mkts,RTA & Fintech Infra
+CANBK,PSU Bank,PSU Bank
+CDSL,Cap Mkts,Exchanges & Depositories
+CGPOWER,Cap Goods,Electrical Equipment
+CHOLAFIN,NBFC,Vehicle Finance
+CIPLA,Pharma,Pharma
+COALINDIA,Metal,Mining
+COCHINSHIP,Defence,Shipbuilding
+COFORGE,IT,IT Midcap
+COLPAL,FMCG,Personal Care
+CONCOR,Logistics,Rail Logistics
+COROMANDEL,Chemicals,Fertilisers & Agro
+CROMPTON,Consumer,Consumer Durables
+CUB,Bank,Private Bank
+CUMMINSIND,Cap Goods,Industrial Machinery
+CUPID,FMCG,Personal Care
+DABUR,FMCG,Personal Care
+DATAPATTNS,Defence,Defence Electronics
+DELHIVERY,Logistics,Logistics Services
+DIVISLAB,Pharma,Pharma
+DIXON,Consumer,EMS
+DLF,Realty,Realty
+DMART,Consumer,Retail
+DRREDDY,Pharma,Pharma
+EICHERMOT,Auto,2-Wheelers
+ENRIN,Cap Goods,Electrical Equipment
+ETERNAL,New Age,Internet
+FEDERALBNK,Bank,Private Bank
+FORCEMOT,Auto,Commercial Vehicles
+FORTIS,Pharma,Healthcare Services
+GAIL,Oil & Gas,Gas Distribution
+GLENMARK,Pharma,Pharma
+GMRAIRPORT,Logistics,Airports
+GODFRYPHLP,FMCG,Tobacco & Alcohol
+GODREJCP,FMCG,Personal Care
+GODREJPROP,Realty,Realty
+GRASIM,Cement,Cement
+GROWW,Cap Mkts,Brokers
+GVT&D,Cap Goods,Electrical Equipment
+HAL,Defence,Defence
+HAVELLS,Consumer,Consumer Durables
+HCLTECH,IT,IT Large Cap
+HDFCAMC,Cap Mkts,Wealth & AMC
+HDFCBANK,Bank,Private Bank
+HDFCLIFE,Insurance,Life Insurance
+HEROMOTOCO,Auto,2-Wheelers
+HINDALCO,Metal,Non-Ferrous
+HINDPETRO,Oil & Gas,Oil Marketing
+HINDUNILVR,FMCG,Personal Care
+HINDZINC,Metal,Non-Ferrous
+HYUNDAI,Auto,Passenger Vehicles
+ICICIBANK,Bank,Private Bank
+ICICIGI,Insurance,General Insurance
+ICICILIFE,Insurance,Life Insurance
+ICICIPRULI,Insurance,Life Insurance
+IDEA,Telecom,Telecom
+IDFCFIRSTB,Bank,Private Bank
+INDHOTEL,Consumer,Hotels
+INDIANB,PSU Bank,PSU Bank
+INDIGO,Logistics,Aviation
+INDUSINDBK,Bank,Private Bank
+INDUSTOWER,Telecom,Telecom Infra
+INFY,IT,IT Large Cap
+INOXWIND,Power,Renewables
+IOC,Oil & Gas,Oil Marketing
+IRFC,NBFC,PSU Finance
+ITC,FMCG,Tobacco & Alcohol
+JINDALSTEL,Metal,Steel
+JIOFIN,NBFC,Diversified Finance
+JSWENERGY,Power,Power Generation
+JSWSTEEL,Metal,Steel
+JUBLFOOD,Consumer,QSR
+KALYANKJIL,Consumer,Jewellery
+KARURVYSYA,Bank,Private Bank
+KAYNES,Cap Goods,EMS
+KEI,Cap Goods,Cables & Wires
+KFINTECH,Cap Mkts,RTA & Fintech Infra
+KOTAKBANK,Bank,Private Bank
+KPITTECH,IT,IT Midcap
+LAURUSLABS,Pharma,Pharma
+LENSKART,Consumer,Retail
+LICHSGFIN,NBFC,Housing Finance
+LICI,Insurance,Life Insurance
+LODHA,Realty,Realty
+LT,Cap Goods,Construction & Engineering
+LTF,NBFC,Diversified Finance
+LTM,IT,IT Large Cap
+LUPIN,Pharma,Pharma
+M&M,Auto,Passenger Vehicles
+MAHABANK,PSU Bank,PSU Bank
+MANAPPURAM,NBFC,Gold Finance
+MANKIND,Pharma,Pharma
+MARICO,FMCG,Personal Care
+MARUTI,Auto,Passenger Vehicles
+MAXHEALTH,Pharma,Healthcare Services
+MAZDOCK,Defence,Shipbuilding
+MCX,Cap Mkts,Exchanges & Depositories
+MFSL,Insurance,Life Insurance
+MOTHERSON,Auto,Auto Ancillary
+MOTILALOFS,Cap Mkts,Brokers
+MPHASIS,IT,IT Midcap
+MUTHOOTFIN,NBFC,Gold Finance
+NAM-INDIA,Cap Mkts,Wealth & AMC
+NATIONALUM,Metal,Non-Ferrous
+NAUKRI,New Age,Internet
+NAVINFLUOR,Chemicals,Specialty Chemicals
+NBCC,Realty,Construction & Engineering
+NESTLEIND,FMCG,Food
+NHPC,Power,Power Generation
+NMDC,Metal,Mining
+NTPC,Power,Power Generation
+NYKAA,New Age,Internet
+OBEROIRLTY,Realty,Realty
+OFSS,IT,IT Midcap
+OIL,Oil & Gas,Upstream Oil
+ONGC,Oil & Gas,Upstream Oil
+PAGEIND,Consumer,Apparel
+PATANJALI,FMCG,Food
+PAYTM,New Age,Fintech
+PERSISTENT,IT,IT Midcap
+PETRONET,Oil & Gas,Gas Distribution
+PFC,NBFC,PSU Finance
+PGEL,Consumer,EMS
+PHOENIXLTD,Realty,Realty
+PIDILITIND,Chemicals,Specialty Chemicals
+PIIND,Chemicals,Fertilisers & Agro
+PNB,PSU Bank,PSU Bank
+PNBHOUSING,NBFC,Housing Finance
+POLICYBZR,New Age,Fintech
+POLYCAB,Cap Goods,Cables & Wires
+POWERGRID,Power,Power Transmission
+POWERINDIA,Cap Goods,Electrical Equipment
+PREMIERENE,Power,Renewables
+PRESTIGE,Realty,Realty
+RADICO,FMCG,Tobacco & Alcohol
+RBLBANK,Bank,Private Bank
+RECLTD,NBFC,PSU Finance
+RELIANCE,Oil & Gas,Refining
+RVNL,Cap Goods,Railways
+SAGILITY,IT,IT Midcap
+SAIL,Metal,Steel
+SBICARD,NBFC,Consumer Finance
+SBILIFE,Insurance,Life Insurance
+SBIN,PSU Bank,PSU Bank
+SHREECEM,Cement,Cement
+SHRIRAMFIN,NBFC,Vehicle Finance
+SIEMENS,Cap Goods,Electrical Equipment
+SOLARINDS,Defence,Defence
+SONACOMS,Auto,Auto Ancillary
+SRF,Chemicals,Specialty Chemicals
+SUNPHARMA,Pharma,Pharma
+SUPREMEIND,Cap Goods,Building Materials
+SUZLON,Power,Renewables
+SWIGGY,New Age,Internet
+SYRMA,Cap Goods,EMS
+TATACONSUM,FMCG,Food
+TATAELXSI,IT,IT Midcap
+TATAPOWER,Power,Power Generation
+TATASTEEL,Metal,Steel
+TCS,IT,IT Large Cap
+TECHM,IT,IT Large Cap
+TIINDIA,Auto,Auto Ancillary
+TITAN,Consumer,Jewellery
+TMCV,Auto,Commercial Vehicles
+TMPV,Auto,Passenger Vehicles
+TORNTPHARM,Pharma,Pharma
+TRENT,Consumer,Retail
+TVSMOTOR,Auto,2-Wheelers
+UJJIVANSFB,Bank,Small Finance Bank
+ULTRACEMCO,Cement,Cement
+UNIONBANK,PSU Bank,PSU Bank
+UNITDSPR,FMCG,Tobacco & Alcohol
+UNOMINDA,Auto,Auto Ancillary
+UPL,Chemicals,Fertilisers & Agro
+VBL,FMCG,Beverages
+VEDL,Metal,Non-Ferrous
+VMM,Consumer,Retail
+VOLTAS,Consumer,Consumer Durables
+WAAREEENER,Power,Renewables
+WIPRO,IT,IT Large Cap
+WOCKPHARMA,Pharma,Pharma
+YESBANK,Bank,Private Bank
+ZYDUSLIFE,Pharma,Pharma
