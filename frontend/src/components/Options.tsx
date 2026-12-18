@@ -4,6 +4,7 @@ import { clamp, prepCanvas } from '../utils'
 import { hoverChart, openChart, type ChartTarget } from '../chartBus'
 import { IntradayFlow, IvSmile, JournalStats, StrategyLab } from './OptLab'
 import { Gutter, MaxBtn } from './Layout'
+import { ActivityTab, EvBlock, ExpiryTab, ParityTab, StoryTab, SurfaceTab, WallsTab, evCell, useInsight, type EvData, type EvPair } from './OptDeep'
 import { setTip } from '../tipcore'
 
 /** NIFTY / SENSEX options: OI map, chain, rule-based views, buy/sell ideas and a paper-trade journal. */
@@ -133,6 +134,7 @@ export default function Options({ fontsReady, tick }: { fontsReady: number; tick
     }
   }, [idx, tick])
 
+  const [ev] = useInsight<EvData>(idx, 'ev', tick, 30_000)
   const data = d && d.idx === idx ? d : null
   const m = data?.metrics ?? {}
   const sg = data?.suggestions ?? {}
@@ -189,21 +191,28 @@ export default function Options({ fontsReady, tick }: { fontsReady: number; tick
       <div className="opt-body">
         <section className="opt-left">
           <div className="opt-tabs">
-            {([['oi', 'OI MAP'], ['lab', 'STRATEGY'], ['iv', 'IV SMILE'], ['flow', 'INTRADAY']] as const).map(([k, n]) => (
+            {([['oi', 'OI MAP'], ['lab', 'STRATEGY'], ['iv', 'IV SMILE'], ['flow', 'INTRADAY'], ['expiry', 'EXPIRY'], ['activity', 'ACTIVITY'],
+               ['parity', 'PARITY'], ['surface', 'SURFACE'], ['walls', 'WALLS'], ['story', 'STORY']] as const).map(([k, n]) => (
               <button key={k} className={tab === k ? 'on' : ''} data-tip={`opt.tab.${k}`} onClick={() => setTab(k)}>{n}</button>
             ))}
             <span className="grow" />
             <MaxBtn sel=".opt-left" />
           </div>
           <div className={`opt-map ${tab !== 'oi' ? 'lab-host' : ''}`}>
-            {!data || !data.chain.length ? <div className="rot-msg">{error ? '' : 'Loading the option chain…'}</div>
+            {tab === 'expiry' ? <ExpiryTab idx={idx} tick={tick} />
+              : tab === 'activity' ? <ActivityTab idx={idx} tick={tick} />
+              : tab === 'parity' ? <ParityTab idx={idx} tick={tick} />
+              : tab === 'surface' ? <SurfaceTab idx={idx} tick={tick} />
+              : tab === 'walls' ? <WallsTab idx={idx} tick={tick} />
+              : tab === 'story' ? <StoryTab idx={idx} tick={tick} go={setTab} />
+              : !data || !data.chain.length ? <div className="rot-msg">{error ? '' : 'Loading the option chain…'}</div>
               : tab === 'lab' ? <StrategyLab key={`${data.idx}-${data.expiry}`} d={data} />
               : tab === 'iv' ? <IvSmile d={data} />
               : tab === 'flow' ? <IntradayFlow d={data} />
               : <OiMap d={data} fontsReady={fontsReady} />}
           </div>
           <Gutter k="opt-map" dir="y" panel="prev" unit="%" min={20} max={85} />
-          <JournalPanel j={j} />
+          <JournalPanel j={j} ev={ev?.trades} />
         </section>
         <Gutter k="opt-chain" dir="x" panel="next" sign={-1} min={300} max={900} />
         <section className="opanel opt-chain" data-tip-scope="chain">
@@ -221,16 +230,16 @@ export default function Options({ fontsReady, tick }: { fontsReady: number; tick
             <ViewCard title="INTRADAY VIEW" sub={`till 15:15 · ${dayMon(sg.intraday?.expiry ?? data?.expiry ?? null)} expiry`}
                       v={data?.views.intraday ?? null} />
             <div className="ocards">
-              <SuggCard title="BUY" sub="intraday" s={sg.intraday?.buy} />
-              <SuggCard title="SELL" sub="intraday" s={sg.intraday?.sell} />
+              <SuggCard title="BUY" sub="intraday" s={sg.intraday?.buy} ev={ev?.sugg?.intraday?.buy} />
+              <SuggCard title="SELL" sub="intraday" s={sg.intraday?.sell} ev={ev?.sugg?.intraday?.sell} />
             </div>
           </div>
           <div className="osec">
             <ViewCard title="POSITIONAL VIEW" sub={`hold to ${dayMon(sg.positional?.expiry ?? data?.posExpiry ?? null)} expiry`}
                       v={data?.views.positional ?? null} />
             <div className="ocards">
-              <SuggCard title="BUY" sub="positional" s={sg.positional?.buy} />
-              <SuggCard title="SELL" sub="positional" s={sg.positional?.sell} />
+              <SuggCard title="BUY" sub="positional" s={sg.positional?.buy} ev={ev?.sugg?.positional?.buy} />
+              <SuggCard title="SELL" sub="positional" s={sg.positional?.sell} ev={ev?.sugg?.positional?.sell} />
             </div>
           </div>
           <ComboCard c={data?.combo ?? null} />
@@ -334,7 +343,7 @@ function ComboCard({ c }: { c: Combo | null }) {
   )
 }
 
-function SuggCard({ title, sub, s }: { title: string; sub: string; s?: Sugg }) {
+function SuggCard({ title, sub, s, ev }: { title: string; sub: string; s?: Sugg; ev?: EvPair }) {
   if (!s || !s.action || !s.legs?.length) {
     return (
       <div className="opanel osugg none" data-tip="sugg.none" data-tip-now={s?.why}>
@@ -368,6 +377,7 @@ function SuggCard({ title, sub, s }: { title: string; sub: string; s?: Sugg }) {
         <div className="oidx" data-tip="sugg.idx">index stop <b>{strike(s.slIdx)}</b> · target <b>{strike(s.tgtIdx)}</b></div>
       )}
       <div className="oidx" data-tip="sugg.lot">per lot ({s.lot ?? '—'}): risk <b className="down">{rupees(s.risk)}</b> · reward <b className="up">{rupees(s.reward)}</b></div>
+      <EvBlock e={ev} side={s.action} />
       <p className="owhy" data-tip="sugg.why">{s.why}</p>
     </div>
   )
@@ -455,7 +465,7 @@ function Chain({ d }: { d: OptData }) {
 }
 
 // ---- journal -------------------------------------------------------------------------------------
-function JournalPanel({ j }: { j: Journal | null }) {
+function JournalPanel({ j, ev }: { j: Journal | null; ev?: Record<string, EvPair> }) {
   const [view, setViewState] = useState(() => localStorage.getItem('opt.jview') || 'trades')
   const setView = (v: string) => {
     localStorage.setItem('opt.jview', v)
@@ -491,7 +501,7 @@ function JournalPanel({ j }: { j: Journal | null }) {
       <div className="jlist">
         <table>
           <thead>
-            <tr><th>DATE</th><th>TIME</th><th>INDEX</th><th>TYPE</th><th>LEGS</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>EXIT</th><th>STATUS</th><th>P&amp;L</th></tr>
+            <tr><th>DATE</th><th>TIME</th><th>INDEX</th><th>TYPE</th><th>LEGS</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>EXIT</th><th>STATUS</th><th>P&amp;L</th><th>EV NOW</th></tr>
           </thead>
           <tbody {...chartEvents}>
             {j?.trades.map((t) => (
@@ -509,10 +519,11 @@ function JournalPanel({ j }: { j: Journal | null }) {
                 <td>{num(t.exit)}</td>
                 <td className={t.status === 'open' ? 'acc' : t.status === 'target' ? 'up' : t.status === 'stop-loss' ? 'down' : ''}>{t.status}</td>
                 <td className={(t.pnl ?? 0) >= 0 ? 'up' : 'down'}>{t.pnl == null ? '—' : rupees(t.pnl)}</td>
+                <td>{t.status === 'open' ? evCell(ev?.[String(t.id)]) : ''}</td>
               </tr>
             ))}
             {j && !j.trades.length && (
-              <tr><td colSpan={11} className="omuted">No paper trades yet. Intraday ideas are logged after 3 minutes of a steady view (09:30–14:45); positional ones between 14:45 and 15:25.</td></tr>
+              <tr><td colSpan={12} className="omuted">No paper trades yet. Intraday ideas are logged after 3 minutes of a steady view (09:30–14:45); positional ones between 14:45 and 15:25.</td></tr>
             )}
           </tbody>
         </table>

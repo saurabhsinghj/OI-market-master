@@ -33,6 +33,11 @@ class Store:
                 CREATE TABLE IF NOT EXISTS news(id TEXT PRIMARY KEY, ts INTEGER, src TEXT, title TEXT, link TEXT,
                     cat TEXT, syms TEXT, sector TEXT, scope TEXT, sent INTEGER, ai TEXT);
                 CREATE INDEX IF NOT EXISTS news_ts ON news(ts);
+                CREATE TABLE IF NOT EXISTS opt_oi(d TEXT, idx TEXT, i INTEGER, v TEXT, PRIMARY KEY(d, idx, i));
+                CREATE TABLE IF NOT EXISTS uoa(id INTEGER PRIMARY KEY AUTOINCREMENT, d TEXT, idx TEXT, i INTEGER, v TEXT);
+                CREATE INDEX IF NOT EXISTS uoa_d ON uoa(d, idx);
+                CREATE TABLE IF NOT EXISTS events_log(d TEXT, t TEXT, title TEXT, country TEXT, impact TEXT,
+                    PRIMARY KEY(d, title, country));
                 CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, sym TEXT, label TEXT, cond TEXT,
                     price REAL, note TEXT, created TEXT, active INTEGER, fired TEXT, fired_px REAL, last REAL);
                 """
@@ -131,6 +136,43 @@ class Store:
             rows = self.db.execute("SELECT i, v FROM opt_series WHERE d=? AND idx=? ORDER BY i",
                                    (d.isoformat(), idx)).fetchall()
         return {i: json.loads(v) for i, v in rows}
+
+    def series_days(self, idx: str, before: date | None = None, limit: int = 30) -> list[date]:
+        """Days with a stored options series, newest first."""
+        with self.lock:
+            rows = self.db.execute("SELECT DISTINCT d FROM opt_series WHERE idx=? AND d<? ORDER BY d DESC LIMIT ?",
+                                   (idx, (before or date(9999, 1, 1)).isoformat(), limit)).fetchall()
+        return [date.fromisoformat(r[0]) for r in rows]
+
+    # ---- deep analytics: OI ladder snapshots, unusual activity, logged calendar events ----
+    def oi_put(self, d: date, idx: str, i: int, v: dict) -> None:
+        with self.lock, self.db:
+            self.db.execute("INSERT OR REPLACE INTO opt_oi(d, idx, i, v) VALUES(?, ?, ?, ?)",
+                            (d.isoformat(), idx, i, json.dumps(v, separators=(",", ":"))))
+
+    def oi_get(self, d: date, idx: str) -> dict[int, dict]:
+        with self.lock:
+            rows = self.db.execute("SELECT i, v FROM opt_oi WHERE d=? AND idx=? ORDER BY i", (d.isoformat(), idx)).fetchall()
+        return {i: json.loads(v) for i, v in rows}
+
+    def uoa_add(self, d: date, idx: str, i: int, v: dict) -> None:
+        with self.lock, self.db:
+            self.db.execute("INSERT INTO uoa(d, idx, i, v) VALUES(?, ?, ?, ?)", (d.isoformat(), idx, i, json.dumps(v)))
+
+    def uoa_get(self, d: date, idx: str) -> list[dict]:
+        with self.lock:
+            rows = self.db.execute("SELECT i, v FROM uoa WHERE d=? AND idx=? ORDER BY id", (d.isoformat(), idx)).fetchall()
+        return [{"i": i, **json.loads(v)} for i, v in rows]
+
+    def event_log(self, rows: list[tuple]) -> None:
+        """rows: (date, time, title, country, impact); the same event is kept once."""
+        with self.lock, self.db:
+            self.db.executemany("INSERT OR IGNORE INTO events_log(d, t, title, country, impact) VALUES(?, ?, ?, ?, ?)", rows)
+
+    def events_logged(self) -> list[dict]:
+        with self.lock:
+            rows = self.db.execute("SELECT d, t, title, country, impact FROM events_log ORDER BY d").fetchall()
+        return [{"date": d, "time": t, "title": ti, "country": c, "impact": im} for d, t, ti, c, im in rows]
 
     JOURNAL_COLS = ("id", "d", "t", "idx", "horizon", "side", "bias", "score", "expiry", "legs", "spot", "entry",
                     "sl", "target", "sl_idx", "tgt_idx", "lot", "status", "exit", "exit_t", "pnl", "why", "src", "note")

@@ -22,3 +22,4 @@ class Ctx:
     market: Any = None         # market.MarketService
     model: Any = None          # model.ModelService
     ai: Any = None             # ai.AIService
+    insights: Any = None       # insights.InsightService

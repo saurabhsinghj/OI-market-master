@@ -200,9 +200,10 @@ class FyersClient:
         }, low=low)
         return data.get("candles") or []
 
-    async def option_chain(self, underlying: str, strikes: int, expiry: int | None = None) -> dict:
-        """Whole option chain in one call: strikes ITM + ATM + OTM each side, with OI, OI change and Greeks."""
+    async def option_chain(self, underlying: str, strikes: int, expiry: int | None = None, low: bool = False) -> dict:
+        """Whole option chain in one call: strikes ITM + ATM + OTM each side, with OI, OI change and Greeks.
+        low=True for background sweeps (the volatility surface): it never takes the quote polls' slots."""
         data = await self._get("/options-chain-v3", {
             "symbol": underlying, "strikecount": strikes, "timestamp": expiry or "", "greeks": 1,
-        }, low=False)
+        }, low=low)
         return data.get("data") or {}

@@ -32,6 +32,9 @@ from .alerts import AlertService
 from .scanner import Scanner
 from .market import MarketService
 from .model import ModelService
+from .insights import InsightService
+from .moved import what_moved
+from . import studies
 from .rrg import compute as rrg_compute
 from .runners import DemoRunner, LiveRunner, ReplayRunner, Runner
 from .universe import build_universe
@@ -58,6 +61,7 @@ class _State:
     charts: ChartService | None = None
     alerts: AlertService | None = None
     scanner: Scanner | None = None
+    insights: InsightService | None = None
     tasks: list = []
 
 
@@ -113,6 +117,8 @@ async def lifespan(_app: FastAPI):
     S.options = OptionsService(S.ctx, lambda: S.runner.engine if S.runner else None)
     S.views = Views(S.ctx, lambda: S.runner.engine if S.runner else None, lambda: S.options)
     S.ctx.views = S.views
+    S.insights = InsightService(S.ctx, lambda: S.options)
+    S.ctx.insights = S.insights
     engine = lambda: S.runner.engine if S.runner else None          # noqa: E731
     S.market = MarketService(S.ctx, engine, lambda: S.options)
     S.charts = ChartService(S.ctx, engine, lambda: S.options)
@@ -124,7 +130,8 @@ async def lifespan(_app: FastAPI):
     S.market.news_hooks.append(S.ai.wake_news)
     S.tasks = [asyncio.create_task(S.views.refresh_members()), asyncio.create_task(S.market.run()),
                asyncio.create_task(S.model.run()), asyncio.create_task(S.ai.run()),
-               asyncio.create_task(S.alerts.run()), asyncio.create_task(_restart_watch())]
+               asyncio.create_task(S.alerts.run()), asyncio.create_task(_restart_watch()),
+               asyncio.create_task(S.insights.run())]
     S.options_task = asyncio.create_task(S.options.run())
     log.info("Ready: http://%s:%d  (mode: %s)", settings.host, settings.port, S.runner.kind)
     yield
@@ -267,6 +274,43 @@ async def options(idx: str = "NIFTY"):
     if idx not in INDICES:
         raise HTTPException(400, f"idx must be one of {', '.join(INDICES)}")
     return S.options.payload(idx)
+
+
+INSIGHT_PARTS = ("expiry", "activity", "parity", "surface", "walls", "story", "ev")
+
+
+@app.get("/api/insights")
+async def insights(idx: str = "NIFTY", part: str = "expiry", d: str | None = None):
+    """Deep option analytics: expiry, activity (unusual options), parity, surface, walls, story, ev."""
+    idx, part = idx.upper(), part.lower()
+    if idx not in INDICES or part not in INSIGHT_PARTS:
+        raise HTTPException(400, f"idx one of {', '.join(INDICES)}; part one of {', '.join(INSIGHT_PARTS)}")
+    try:
+        day = date.fromisoformat(d) if d else None
+    except ValueError:
+        raise HTTPException(400, "d must be YYYY-MM-DD")
+    return await asyncio.to_thread(S.insights.payload, idx, part, day)
+
+
+@app.get("/api/moved")
+async def moved(idx: str = "NIFTY"):
+    idx = idx.upper()
+    if idx not in INDICES:
+        raise HTTPException(400, f"idx must be one of {', '.join(INDICES)}")
+    return await asyncio.to_thread(what_moved, S.views, S.market, S.model, idx)
+
+
+@app.get("/api/studies/events")
+async def studies_events(idx: str = "NIFTY"):
+    idx = idx.upper()
+    if idx not in INDICES:
+        raise HTTPException(400, f"idx must be one of {', '.join(INDICES)}")
+    return await asyncio.to_thread(studies.event_studies, S.ctx.store, S.model, S.market, idx)
+
+
+@app.get("/api/studies/news")
+async def studies_news(days: int = 10):
+    return await asyncio.to_thread(studies.news_impact, S.ctx.store, max(1, min(days, 10)))
 
 
 @app.get("/api/chart")

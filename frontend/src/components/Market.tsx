@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { clamp } from '../utils'
 import { hoverChart, openChart } from '../chartBus'
 import { Gutter } from './Layout'
+import { ImpactBadge, MovedPanel, NewsImpactPanel, StudiesPanel, useNewsImpact, type NewsImpactItem } from './MarketDeep'
 
 /** Market page: market bias from global/flow/news drivers, the ML model, Claude's brief, news, flows, events. */
 
@@ -59,6 +60,10 @@ export default function Market({ bus }: { bus: Bus }) {
   const [ai, setAi] = useState<AiData | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<string>(() => localStorage.getItem('mkt.news') || 'all')
+  const [mtab, setMtabState] = useState<string>(() => localStorage.getItem('mkt.tab') || 'drivers')
+  const setMtab = (t: string) => { localStorage.setItem('mkt.tab', t); setMtabState(t) }
+  const impact = useNewsImpact(bus.news)
+  const impactMap = useMemo(() => new Map((impact?.items ?? []).map((x) => [x.id, x])), [impact])
 
   useEffect(() => {
     let alive = true
@@ -127,16 +132,26 @@ export default function Market({ bus }: { bus: Bus }) {
         </section>
         <Gutter k="mkt-l" dir="x" panel="prev" min={300} max={760} />
         <section className="mkt-col mid">
-          <GlobalPanel d={d} />
-          <div className="mkt-row">
-            <FlowsPanel d={d} />
-            <EventsPanel d={d} />
+          <div className="opt-tabs mkt-tabs">
+            {([['drivers', 'GLOBAL · FLOWS · EVENTS'], ['moved', 'WHAT MOVED'], ['studies', 'EVENT STUDIES'], ['news', 'NEWS IMPACT']] as const).map(([k, n]) => (
+              <button key={k} className={mtab === k ? 'on' : ''} data-tip={`mkt.tab.${k}`} onClick={() => setMtab(k)}>{n}</button>
+            ))}
           </div>
+          {mtab === 'moved' ? <MovedPanel tick={bus.market} />
+            : mtab === 'studies' ? <StudiesPanel tick={bus.model} />
+            : mtab === 'news' ? <NewsImpactPanel d={impact} />
+            : <>
+              <GlobalPanel d={d} />
+              <div className="mkt-row">
+                <FlowsPanel d={d} />
+                <EventsPanel d={d} />
+              </div>
+            </>}
         </section>
         <Gutter k="mkt-r" dir="x" panel="next" sign={-1} min={320} max={900} />
         <section className="mkt-col">
           <BriefPanel a={ai} onDone={(b) => setAi((x) => (x ? { ...x, brief: b } : x))} />
-          <NewsPanel n={news} filter={filter} setFilter={(f) => { localStorage.setItem('mkt.news', f); setFilter(f) }} />
+          <NewsPanel n={news} moves={impactMap} filter={filter} setFilter={(f) => { localStorage.setItem('mkt.news', f); setFilter(f) }} />
         </section>
       </div>
       <div className="opt-disclaimer mkt-disc">
@@ -525,7 +540,7 @@ function Bul({ title, xs }: { title: string; xs?: string[] }) {
 // ---- news -------------------------------------------------------------------------------------------
 const FILTERS: [string, string][] = [['all', 'ALL'], ['market', 'MARKET'], ['stock', 'STOCKS'], ['big', 'BIG MOVERS']]
 
-function NewsPanel({ n, filter, setFilter }: { n: NewsData | null; filter: string; setFilter: (f: string) => void }) {
+function NewsPanel({ n, moves, filter, setFilter }: { n: NewsData | null; moves: Map<string, NewsImpactItem>; filter: string; setFilter: (f: string) => void }) {
   const items = useMemo(() => {
     const xs = (n?.items ?? []).filter((x) => ((x.ai?.scope ?? x.scope) !== 'none') || filter === 'all')
     return xs.filter((x) => {
@@ -571,6 +586,7 @@ function NewsPanel({ n, filter, setFilter }: { n: NewsData | null; filter: strin
                          openChart({ view: 'stocks', s, label: s, note: x.title })
                        }}>{s}</b>
                   ))}
+                  <ImpactBadge x={moves.get(x.id)} />
                   {x.ai?.why && <em>{x.ai.why}</em>}
                 </div>
               </div>

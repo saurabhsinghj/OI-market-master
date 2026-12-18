@@ -311,13 +311,16 @@ class OptionsService:
             s.minute = i
             s.updated = now_ist().strftime("%H:%M:%S")
             self._evaluate(s, i)
+            extras: dict = {}
+            if self.ctx.insights is not None:
+                extras = self.ctx.insights.on_poll(s, i, live, self.day, self.ticks, self.lots)
             if live:
                 await self._journal(s, i)
                 s.series[i] = {"spot": s.spot, "pcr": s.m.get("pcr"), "flow": s.m.get("flow"),
                                "score": s.view_i["score"] if s.view_i else None,
                                "pscore": s.view_p["score"] if s.view_p else None,
                                "mp": s.m.get("maxPain"), "sup": s.m.get("support"), "res": s.m.get("resistance"),
-                               "straddle": s.m.get("straddle"), "iv": s.m.get("atmIv")}
+                               "straddle": s.m.get("straddle"), "iv": s.m.get("atmIv"), **extras}
                 self.ctx.store.series_put(self.day, s.key, i, s.series[i])
         await self.ctx.hub.broadcast({"type": "options", "minute": i})
 

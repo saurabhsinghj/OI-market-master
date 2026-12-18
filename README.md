@@ -10,8 +10,8 @@ A personal trading terminal for Indian F&O markets, built on the free Fyers API 
 |---|---|
 | **X-Ray** (`/`) | Every stock's move since the open as a line, a sector ladder, a ranked rack, and the 20 strongest and 20 weakest stocks as tiles with volume profiles and OI build-up tags. The header switches the same view between F&O stocks, NIFTY 50, SENSEX 30, NIFTY options and SENSEX options. |
 | **Sectors** (`/#/sectors`) | Weekly relative rotation graph of 22 sectors or 69 industries against NIFTY 50, with trails, a date slider and quadrant filters. |
-| **Options** (`/#/options`) | NIFTY and SENSEX option chains, an OI map (call wall, put wall, max pain, expected move), intraday and positional views with a score, buy and sell ideas with stop and target, and a paper-trade journal with stats. Tabs for a strategy lab (payoff, breakevens, Greeks), the IV smile and intraday flow. |
-| **Market** (`/#/market`) | Market bias from weighted drivers (GIFT Nifty, US futures, Asia, crude, USD/INR, VIX, PCR, FII/DII, news, breadth), global markets, FII/DII flows, participant-wise OI, the event calendar, news with impact tags, and an ML model with its tested accuracy. Optional AI briefs. |
+| **Options** (`/#/options`) | NIFTY and SENSEX option chains, an OI map (call wall, put wall, max pain, expected move), intraday and positional views with a score, buy and sell ideas with stop and target, and a paper-trade journal with stats. Tabs for a strategy lab (payoff, breakevens, Greeks), the IV smile and intraday flow, plus deep analytics: **expiry-day mode** (straddle decay vs normal days and theory, settlement odds per strike, gamma blasts), **unusual options activity**, **parity & carry** (options-implied forward, futures rich/cheap, box-spread rates), a rotatable **3D volatility surface**, **wall migration** (replay the OI ladder through the day) and the **story of the day**. Every idea and open paper trade shows its **expected value**: P(target), P(stop) and EV per lot from a Monte Carlo of the journal's own exit rules. |
+| **Market** (`/#/market`) | Market bias from weighted drivers (GIFT Nifty, US futures, Asia, crude, USD/INR, VIX, PCR, FII/DII, news, breadth), global markets, FII/DII flows, participant-wise OI, the event calendar, news with impact tags, and an ML model with its tested accuracy. Optional AI briefs. Tabs for **what moved the index** (points by sector and stock, gap vs after the open, what global cues alone would predict), **event studies** (how the index reacted to past RBI, Fed, budget and election days, and what is coming up) and **news impact** (measured moves 5, 15 and 60 minutes after each headline, by tone, source and topic). |
 | **Scanner** (`/#/scanner`) | All F&O stocks flagged by rules: previous-day high/low breaks, opening-range breaks, gaps, 52-week zones, order blocks, volume surges, NR7, inside days, narrow CPR. |
 | **Charts** | Click any stock, strike or index for a full chart (1m to 1D). It shows smart-money levels (structure, BOS/CHoCH, order blocks, fair-value gaps, liquidity), key levels, pivots, VWAP bands, EMAs and SuperTrend. A side panel has a rule checklist, the nearest levels, a position-size calculator and price alerts. |
 
@@ -132,15 +132,17 @@ cd backend
 .venv\Scripts\python.exe -m tests.offline_check
 ```
 
-This runs 81 checks against a fake Fyers client and needs no keys or network. It covers the replay, live, restart and end-of-day paths, the options rules and journal, the views, news tagging, the market parsers, the chart analysis, alerts, the scanner and who may open the app (this PC, Tailscale logins, the password link).
+This runs 94 checks against a fake Fyers client and needs no keys or network. It covers the replay, live, restart and end-of-day paths, the options rules and journal, the views, news tagging, the market parsers, the chart analysis, alerts, the scanner, the option analytics (Black-Scholes, parity, unusual activity, expected value, settlement odds, story, event studies, news impact) and who may open the app (this PC, Tailscale logins, the password link).
 
 ## Project layout
 
 ```
 backend/app/          FastAPI app: Fyers client (fyers/), live engine, views, options rules
                       (signals.py, options.py), market, news, ML model, AI, charts and analysis,
-                      sector rotation, scanner, alerts
-backend/data/         sector map, index members, holidays, events
+                      sector rotation, scanner, alerts; option maths (quant.py), deep option
+                      analytics (insights.py), index attribution (moved.py), event and news studies
+                      (studies.py)
+backend/data/         sector map, index members, holidays, events, past event dates (event_history.json)
 backend/tests/        offline_check.py
 frontend/src/         React + TypeScript UI: components/, hover texts in tips/,
                       chart drawing (chartDraw.ts), indicators, option maths (bs.ts)

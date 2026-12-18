@@ -460,8 +460,131 @@ async def main() -> None:
         got = str(exc)
     check(got is not None and "ANTHROPIC_API_KEY" in got and ai.status()["state"] == "no-key",
           "ai: without a key the AI says how to turn it on and makes no call")
+    await check_insights(tmp)
     check_access(tmp)
     print("\nAll offline checks passed.")
+
+
+async def check_insights(tmp: Path) -> None:
+    """Deep option analytics on a synthetic Black-Scholes chain: fair values, parity, unusual activity, EV,
+    settle probabilities, surface, story, event studies and news impact."""
+    from app import insights, quant, studies
+    from app.moved import fit_drivers
+    st = Store(tmp / "ins.db")
+    today, near, pos = date(2026, 12, 18), date(2026, 12, 22), date(2026, 12, 29)
+    now = datetime(2026, 12, 18, 11, 45, tzinfo=IST)
+    T = quant.years_to(near, now)
+    c, p = quant.bs_price(25600, 25500, T, 13, True), quant.bs_price(25600, 25500, T, 13, False)
+    fwd = 25600 * math.exp(quant.RISK_FREE * T)
+    check(abs(c - p - (fwd - 25500) * math.exp(-quant.RISK_FREE * T)) < 1e-6, "quant: Black-Scholes call - put = discounted forward - strike")
+    check(abs(float(quant.implied_vol(c, 25600, 25500, T, True)) - 13) < 0.01, "quant: implied volatility round-trips (13%)")
+    pr = quant.settle_probs(25600, [24600 + 50 * k for k in range(41)], [13] * 41, T, 50)
+    check(abs(sum(pr) - 1) < 1e-9 and max(pr[1:-1]) == pr[20], "quant: settle probabilities sum to 1 and peak at the money")
+
+    def chain(exp: date, tag: str, spot: float = 25600.0) -> dict:
+        Tx = quant.years_to(exp, now)
+        rows = {}
+        for k in range(24400, 26850, 50):
+            r = {}
+            for typ in ("CE", "PE"):
+                v = 12 + 0.03 * abs(k - spot) / 50
+                px = float(quant.bs_price(spot, k, Tx, v, typ == "CE"))
+                r[typ] = {"sym": f"NSE:NIFTY{tag}{k}{typ}", "ltp": round(px, 2), "bid": round(max(px - 0.5, 0.05), 2),
+                          "ask": round(px + 0.5, 2), "oi": 1e6, "vol": 1e5, "iv": v}
+            rows[float(k)] = r
+        return rows
+    rows, prow = chain(near, "N"), chain(pos, "P")
+    par = insights.parity(rows, 25600, T, None, None)
+    check(abs(par["carry"] - quant.RISK_FREE * 100) < 0.05 and par["arb"]["edge"] < 0,
+          f"parity: options-implied carry {par['carry']}% matches the rate; no free conversion/reversal")
+
+    class _S:
+        pass
+    s = _S()
+    s.key, s.spot, s.pc, s.vix, s.fut, s.open, s.atr = "NIFTY", 25600.0, 25550.0, 11.0, None, 25580.0, 200.0
+    s.near_exp, s.pos_exp, s.rows, s.pos_rows, s.exps = near, pos, rows, prow, [(near, 1), (pos, 2)]
+    s.m, s.pm, s.closes = {"atmIv": 12.0, "maxPain": 25600}, {"atmIv": 12.0}, [25000 * (1 + 0.006 * math.sin(i)) for i in range(60)]
+    leg = rows[25650.0]["CE"]
+    s.sugg = {"intraday": {"buy": {"action": "BUY", "legs": [{"sym": leg["sym"], "strike": 25650.0, "type": "CE", "side": "BUY",
+                                                             "price": leg["ltp"]}], "entry": leg["ltp"], "sl": leg["ltp"] - 30,
+                                   "target": leg["ltp"] + 60, "slIdx": 25540.0, "lot": 75},
+                           "sell": {"action": None}},
+              "positional": {"buy": {"action": None}, "sell": {"action": None}}}
+
+    class _Hub:
+        async def broadcast(self, m):
+            pass
+
+    class _Ctx:
+        store, hub = st, _Hub()
+
+    class _O:
+        pass
+    o = _O()
+    o.st, o.day = {"NIFTY": s}, today
+    svc = insights.InsightService(_Ctx, lambda: o)
+    for i in range(100, 151):
+        for r in rows.values():
+            for row in r.values():
+                row["vol"] += 2000
+        if i == 150:
+            hot = rows[25800.0]["CE"]
+            hot["vol"] += 400000
+            hot["oi"] *= 1.12
+            hot["ltp"] += 5
+        extras = svc.on_poll(s, i, True, today, {}, {"NIFTY": 75})
+    u = st.uoa_get(today, "NIFTY")
+    check(len(u) == 1 and u[0]["strike"] == 25800 and u[0]["kind"] == "Buying" and u[0]["lean"] == 1,
+          "unusual activity: one volume + OI burst flagged as call buying (and nothing else)")
+    check(abs(extras.get("carry", 0) - quant.RISK_FREE * 100) < 0.05 and st.oi_get(today, "NIFTY"), "insights: carry joins the minute series; OI ladder snapshots saved")
+    for _ in range(100):
+        if svc.ev.get("NIFTY"):
+            break
+        await asyncio.sleep(0.05)
+    ev = (svc.ev.get("NIFTY") or {}).get("sugg", {}).get("intraday", {}).get("buy", {})
+    imp = ev.get("implied") or {}
+    check(bool(imp) and abs(imp["evUnit"]) < 3 and abs(imp["pTarget"] + imp["pStop"] + imp["pTime"] - 1) < 1e-6,
+          f"EV: a fairly priced buy simulates to about zero ({imp.get('evUnit')} a unit) under its own IV")
+    e = svc.expiry("NIFTY", s, today, today)
+    check(e["topPin"]["k"] == 25600 and abs(sum(x["p"] for x in e["pins"]) - 1) < 1e-3, "expiry: most likely settle strike is the ATM; probabilities sum to 1")
+    sf = svc.surface("NIFTY", s, today, today)
+    check(len(sf["expiries"]) == 2 and all(abs(x["atm"] - 12) < 0.3 for x in sf["expiries"]), "surface: two expiries with ATM IV 12%")
+    for i in range(0, 200):
+        spot = 25600 + (i - 100) * 2 if i > 100 else 25600 - i * 0.2
+        st.series_put(today, "NIFTY", i, {"spot": spot, "pcr": 0.9 if i < 120 else 1.1, "res": 25700 if i < 150 else 25800,
+                                         "sup": 25500, "score": 0, "straddle": 300 - i * 0.5})
+    story = insights.build_story(st, "NIFTY", today)
+    kinds = {x["kind"] for x in story["events"]}
+    check({"orb", "pcr", "wall", "uoa"} <= kinds, f"story: breakout, PCR, wall shift and unusual activity on the timeline ({sorted(kinds)})")
+    check(studies.reaction_day(date(2026, 12, 9), "23:30") == date(2026, 12, 10) and
+          studies.reaction_day(date(2026, 12, 4), "10:00") == date(2026, 12, 4), "event studies: US night events react next session, RBI the same day")
+    import random
+    rnd = random.Random(3)
+    nifty, spx, inr, brent = {}, {}, {}, {}
+    n = sp = ir = br = 100.0
+    last_a = 0.0
+    d = date(2023, 1, 2)
+    while len(nifty) < 400:
+        d += timedelta(days=1)
+        if d.weekday() > 4:
+            continue
+        a, b, c2 = rnd.gauss(0, 1), rnd.gauss(0, 0.3), rnd.gauss(0, 1.5)
+        sp *= math.exp(a / 100)
+        ir *= math.exp(b / 100)
+        br *= math.exp(c2 / 100)
+        n *= math.exp(0.5 * last_a / 100 - 0.4 * b / 100 + rnd.gauss(0, 0.5) / 100)    # yesterday's US move, today's rupee
+        last_a = a
+        ds = d.isoformat()
+        nifty[ds], spx[ds], inr[ds], brent[ds] = n, sp, ir, br
+    fit = fit_drivers({"NIFTY": nifty, "SPX": spx, "USDINR": inr, "BRENT": brent}, "NIFTY")
+    check(fit is not None and abs(fit["beta"][1] - 0.5) < 0.1 and fit["beta"][2] < -0.2,
+          f"what moved: regression recovers a planted S&P 500 beta 0.5 and a negative rupee beta ({fit and [round(x, 2) for x in fit['beta']]})")
+    t0 = int(datetime(2026, 12, 18, 10, 0, tzinfo=IST).timestamp())
+    st.news_add([{"id": f"n{k}", "ts": t0 + k * 600, "src": "Feed", "title": f"Nifty falls sharply {k}", "link": "x",
+                  "cat": "market", "syms": [], "scope": "market", "sent": -2} for k in range(5)])
+    ni = studies.news_impact(st, 10)
+    check(ni["all"]["n"] == 5 and ni["all"].get("hitPre") is not None and ni["all"].get("hit15") is not None,
+          "news impact: index moves before and 5/15/60 minutes after each market headline measured")
 
 
 def check_access(tmp: Path) -> None:

@@ -194,6 +194,7 @@ class ModelService:
         self.error: str | None = None
         self.fetched = 0.0
         self.busy = False
+        self.data: dict[str, dict[str, float]] = {}     # the last download: series -> date -> close
 
     def _due(self) -> bool:
         if not self.result or not self.fetched:
@@ -221,6 +222,7 @@ class ModelService:
                     data[key] = await fetch_daily(http, sym)
                     await asyncio.sleep(0.6)
             self.fetched = time.time()
+            self.data = data
             res = await asyncio.to_thread(self._train_all, data)
             self.result, self.error = res, None
             self.ctx.store.kv_set("model:result", json.dumps(res))

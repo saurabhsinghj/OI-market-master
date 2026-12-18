@@ -355,6 +355,11 @@ class MarketService:
                         "country": cur[:2], "impact": imp.lower(), "forecast": e.get("forecast") or None,
                         "previous": e.get("previous") or None, "src": "FairEconomy"})
         self.ff = out
+        try:                     # keep every high-impact event: the event studies learn from them later
+            self.ctx.store.event_log([(e["date"], e["time"], e["title"], e["country"], e["impact"])
+                                      for e in out if e["impact"] == "high"])
+        except Exception as exc:
+            log.warning("events log: %s", exc)
         return True
 
     def events(self, days: int = 21) -> list[dict]:
