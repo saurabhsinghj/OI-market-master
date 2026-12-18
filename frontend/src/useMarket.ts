@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { alertFired } from './alertBus'
+import { beat } from './fx'
+import { checkAccess, viewer } from './viewer'
 import type { Snapshot, Status, XView } from './types'
 
 /** Full snapshot over REST, then minute ticks / meta / reload messages over the WebSocket. */
@@ -61,6 +63,7 @@ export function useMarket(view: XView) {
 
     const onMessage = (ev: MessageEvent) => {
       const msg = JSON.parse(ev.data)
+      if (msg.type !== 'status' && msg.type !== 'meta') beat()
       const cur = ref.current
       if ((msg.type === 'tick' || msg.type === 'meta') && (msg.view ?? 'stocks') !== viewRef.current) return
       if (msg.type === 'viewreload') {
@@ -109,6 +112,7 @@ export function useMarket(view: XView) {
       ws.onmessage = onMessage
       ws.onclose = () => {
         setConnected(false)
+        if (viewer.guest) checkAccess()
         if (!stopped) timer = window.setTimeout(connect, 2000)
       }
     }

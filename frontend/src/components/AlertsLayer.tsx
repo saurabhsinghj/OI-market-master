@@ -28,7 +28,7 @@ function Row({ a }: { a: PriceAlert }) {
       </span>
       <span className={`ap-px ${a.cond === 'above' ? 'up' : 'down'}`}>{a.cond === 'above' ? '▲' : '▼'} {fmt(a.price)}</span>
       <span className="ap-dist">{a.active && dist != null ? `${dist >= 0 ? '+' : ''}${dist.toFixed(2)}%` : ''}</span>
-      <button data-tip="" aria-label="Delete" onClick={() => deleteAlert(a.id)}>×</button>
+      <button className="owner-only" data-tip="" aria-label="Delete" onClick={() => deleteAlert(a.id)}>×</button>
     </div>
   )
 }

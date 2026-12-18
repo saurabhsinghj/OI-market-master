@@ -43,6 +43,8 @@ class Settings:
     board_size: int
     oi_every_min: int
     rollover_days: int
+    owner_logins: tuple[str, ...]   # Tailscale logins with full control; every other visitor is view-only
+    guest_password: str             # shared password for the public (Funnel) link; empty = link closed
 
     @property
     def has_credentials(self) -> bool:
@@ -68,6 +70,8 @@ def load_settings() -> Settings:
         board_size=20,
         oi_every_min=int(os.getenv("OI_EVERY_MIN", "10")),
         rollover_days=int(os.getenv("ROLLOVER_DAYS", "2")),
+        owner_logins=tuple(x.strip().lower() for x in os.getenv("TAILSCALE_OWNER", "").split(",") if x.strip()),
+        guest_password=os.getenv("GUEST_PASSWORD", "").strip(),
     )
 
 

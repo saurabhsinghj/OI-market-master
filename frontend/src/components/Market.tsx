@@ -219,7 +219,7 @@ function ModelPanel({ m }: { m: ModelData | null }) {
         <h4 data-tip="mkt.model">ML MODEL</h4>
         <span className="sub">logistic regression · 5 yrs daily data · trained on this PC</span>
         <div className="grow" />
-        <button className="chipbtn" data-tip="mm.retrain" disabled={busy || m?.busy} onClick={retrain}>{busy || m?.busy ? 'Training…' : 'Retrain'}</button>
+        <button className="chipbtn owner-only" data-tip="mm.retrain" disabled={busy || m?.busy} onClick={retrain}>{busy || m?.busy ? 'Training…' : 'Retrain'}</button>
       </div>
       {!m?.indices ? <div className="omuted">{m?.error ? `Model not ready: ${m.error}` : 'Training on first start (about 20 seconds)…'}</div> : (
         <div className="mmodel">
@@ -474,7 +474,7 @@ function BriefPanel({ a, onDone }: { a: AiData | null; onDone: (b: Brief) => voi
         <h4 data-tip="mkt.brief">AI BRIEF</h4>
         <span className="sub">{b ? `${b.name} · ${b.at.slice(11, 16)} · ${b.at.slice(0, 10)}` : 'Claude reads all of this page and writes the brief'}</span>
         <div className="grow" />
-        <button className="chipbtn" disabled={busy || st?.state !== 'ready'} onClick={write}>{busy ? 'Writing…' : 'Write now'}</button>
+        <button className="chipbtn owner-only" disabled={busy || st?.state !== 'ready'} onClick={write}>{busy ? 'Writing…' : 'Write now'}</button>
       </div>
       {st && st.state !== 'ready' && (
         <div className="mkt-key">

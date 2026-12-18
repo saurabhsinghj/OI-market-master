@@ -232,7 +232,7 @@ export default function ChartSide(p: Props) {
         </span>
         <span className="lv-px">{zone ? `${fmtP(l.bottom)}–${fmtP(l.top)}` : fmtP(l.price)}</span>
         <span className={`lv-dist ${dir}`}>{dir === 'in' ? 'inside' : `${dpts >= 0 ? '+' : ''}${fmtP(dpts)} · ${pctOf(edge, px).toFixed(2)}%`}</span>
-        <button className="lv-bell" data-tip="cv.alert" data-tip-now="set a price alert at this level" onClick={(e) => {
+        <button className="lv-bell owner-only" data-tip="cv.alert" data-tip-now="set a price alert at this level" onClick={(e) => {
           e.stopPropagation()
           p.onAlert(dir === 'up' ? l.bottom : dir === 'down' ? l.top : l.price, l.names.join(' · '))
         }}>⏰</button>

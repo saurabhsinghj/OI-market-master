@@ -93,6 +93,7 @@ class IndexState:
         self.note = ""
         self.pos_at = -99
         self.minutes_ok = False        # today's index minute history loaded
+        self.ohl_quoted = False        # open/high/low taken from a quote because the history was refused
         self.minutes_try = 0.0
 
 
@@ -147,8 +148,16 @@ class OptionsService:
                     if self.closed_day != d:
                         await self._ensure_day(d)
                         await self._poll(SESSION_MINUTES, live=False)
-                        if all(s.minutes_ok for s in self.st.values()):
-                            self.closed_day = d
+                        self.closed_day = d
+                    else:
+                        # The day's minute history was refused (daily allowance used up): retry only that,
+                        # every 10 minutes, and redo the closing poll once it arrives. Never re-poll the
+                        # chains in a loop after the close: that spent ~6 calls a minute for nothing.
+                        for s in self.st.values():
+                            if not s.minutes_ok and time.monotonic() - s.minutes_try > 600:
+                                await self._load_minutes(s, d)
+                                if s.minutes_ok:
+                                    self.closed_day = None
                     await asyncio.sleep(30)
             except NotLoggedIn:
                 self.note = "Fyers session expired — log in again"
@@ -205,6 +214,7 @@ class OptionsService:
             rows = await self.ctx.client.history(s.cfg["und"], "1", d, d)
         except FyersError as exc:
             log.warning("%s minutes: %s", s.key, exc)
+            await self._minutes_fallback(s, d)
             return
         for c in rows:
             cd, i = candle_index(int(c[0]))
@@ -215,6 +225,24 @@ class OptionsService:
                 s.high = max(s.high or c[2], c[2])
                 s.low = min(s.low or c[3], c[3])
         s.minutes_ok = True
+
+    async def _minutes_fallback(self, s: IndexState, d: date) -> None:
+        """No minute history from Fyers: draw the line from the spot this app saved each minute (s.series),
+        and take the day's real open/high/low from one quote (high priority, once a day)."""
+        for i, v in s.series.items():
+            if 0 < i <= SESSION_MINUTES and v.get("spot") and s.path[i] is None:
+                s.path[i] = v["spot"]
+        if s.ohl_quoted or d != now_ist().date():      # a quote's open/high/low are today's only
+            return
+        s.ohl_quoted = True
+        try:
+            v = (await self.ctx.client.quotes([s.cfg["und"]])).get(s.cfg["und"]) or {}
+        except FyersError as exc:
+            log.warning("%s open/high/low quote: %s", s.key, exc)
+            return
+        if v.get("open_price") and v.get("high_price") and v.get("low_price"):
+            s.open = s.path[0] = v["open_price"]
+            s.high, s.low = v["high_price"], v["low_price"]
 
     def _expire_stale(self, d: date) -> None:
         """Positional paper trades whose expiry passed while the app was off cannot be scored."""

@@ -895,7 +895,7 @@ function ChartModal({ t }: { t: ChartTarget }) {
           ? `Prices the app recorded today${loading ? ' · loading the full history from Fyers…' : ''}`
           : loading ? 'Loading from Fyers…' : 'No candles yet'
   const toolBtn = (tl: Tool, text: string, title: string) => (
-    <button className={`ct-tool ${tool === tl ? 'on' : ''}`} data-tip={title} onClick={() => setTool(tool === tl ? 'none' : tl)}>{text}</button>
+    <button className={`ct-tool ${tool === tl ? 'on' : ''}${tl === 'alert' ? ' owner-only' : ''}`} data-tip={title} onClick={() => setTool(tool === tl ? 'none' : tl)}>{text}</button>
   )
   return (
     <div className="cmodal-back" onMouseDown={(e) => e.target === e.currentTarget && closeChart()}>

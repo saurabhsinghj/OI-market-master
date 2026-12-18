@@ -37,6 +37,15 @@ if (Test-Path $envFile) {
 }
 $url = "http://127.0.0.1:$port"
 
+# already running (for example as the always-on "X-Ray server" task): just open the page
+try {
+    if ((Invoke-WebRequest -Uri "$url/api/status" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) {
+        Write-Host "X-Ray is already running at $url" -ForegroundColor Green
+        Start-Process $url
+        exit 0
+    }
+} catch {}
+
 Push-Location $backend
 try {
     Start-Job -ScriptBlock { param($u) Start-Sleep -Seconds 3; Start-Process $u } -ArgumentList $url | Out-Null

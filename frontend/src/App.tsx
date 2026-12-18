@@ -109,23 +109,23 @@ export default function App() {
     <div className="app">
       <NavRail page={page} onNav={nav} onSettings={() => setPanel(true)} alerts={activeAlerts} onAlerts={() => togglePanel()} />
       {page === 'scanner' ? (
-        <main className="scanpage">
+        <main key="scanner" className="scanpage page-in">
           <Scanner />
         </main>
       ) : page === 'market' ? (
-        <main className="options">
+        <main key="market" className="options page-in">
           <Market bus={bus} />
         </main>
       ) : page === 'options' ? (
-        <main className="options">
+        <main key="options" className="options page-in">
           <Options fontsReady={fontsReady} tick={optTick} />
         </main>
       ) : page === 'sectors' ? (
-        <main className="rotation">
+        <main key="sectors" className="rotation page-in">
           <Rotation fontsReady={fontsReady} />
         </main>
       ) : (
-      <main className="xray" ref={mainRef}>
+      <main key="xray" className="xray page-in" ref={mainRef}>
         <section className="left">
           <Header
             snap={snap}
@@ -153,7 +153,7 @@ export default function App() {
               fontsReady={fontsReady}
             />
           ) : (
-            <div className="chart loading">Connecting…</div>
+            <div className="chart loading"><span className="fx-radar" />Connecting…</div>
           )}
           {snap && (snap.note || snap.progress) && (
             <div className="note">

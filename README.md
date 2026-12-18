@@ -70,7 +70,7 @@ Claude can tag headlines, write pre-market / mid-day / post-market briefs and ex
 
 ## Use it from your phone or anywhere
 
-The app has no login of its own and listens only on this computer (`HOST=127.0.0.1`). Keep it that way: don't open the port to the internet. Market data from Fyers and the exchanges may not be shown to other people.
+The app listens only on this computer (`HOST=127.0.0.1`). Keep it that way: don't open the port to the internet yourself. Market data from Fyers and the exchanges is licensed for your own use, so think before showing it to other people.
 
 To reach it privately from your phone, use [Tailscale](https://tailscale.com) (free for personal use):
 
@@ -78,7 +78,40 @@ To reach it privately from your phone, use [Tailscale](https://tailscale.com) (f
 2. On the PC, run `tailscale serve --bg 8000`.
 3. On the phone, open `https://<pc-name>.<your-tailnet>.ts.net`. Only devices signed in to your Tailscale account can open it.
 
-The PC has to be on and awake during market hours. Do the daily Fyers login on the PC itself, because the login returns to `127.0.0.1`.
+The PC has to be on and awake during market hours. With Fyers' default redirect URL in `.env`, the copy-paste login works from the phone too.
+
+**Sharing with a few people:** in the Tailscale admin console, open this machine → **Share** and send the invite link. Visitors arrive with their Tailscale login. Logins listed in `TAILSCALE_OWNER` (in `.env`) get full control. Everyone else is view-only: they can't change settings, alerts, the AI or the Fyers login, and their chart clicks use stored candles, so they never spend your Fyers calls.
+
+**A link with a password (nothing to install):** for a few people who won't install Tailscale.
+
+1. Put one shared password in `.env` as `GUEST_PASSWORD=...` and restart the app.
+2. Run `scripts\public-link.ps1`. It first checks that the running app asks public visitors for the password, then runs `tailscale funnel --bg 8000` (instead of `serve`). The same `https://<pc-name>.<your-tailnet>.ts.net` address now opens from any browser.
+
+- **Visitors:** they see a password page. After the password they can only view, like Tailscale guests, for 30 days on that browser.
+- **You:** a browser on the PC, or your own Tailscale login, still gets full control with no password.
+- **Protection:**
+  - 5 wrong tries lock that address for 15 minutes, and 30 wrong tries in all pause new sign-ins.
+  - Search engines are told not to index the page.
+  - Changing the password signs everyone out.
+- **To close the link:** run `scripts\public-link.ps1 -Off`. It runs `tailscale funnel reset` and then `tailscale serve --bg 8000`, so the address works only on your own devices again.
+
+Don't post the link publicly, and don't present the AI or rule signals as advice to others. In India, giving buy/sell calls to the public needs SEBI registration.
+
+## Run it 24×7 on this PC
+
+```powershell
+# as administrator, once
+powershell -ExecutionPolicy Bypass -File scripts\install-server.ps1
+```
+
+- **Power:** plugged in, Windows no longer sleeps or hibernates. On battery nothing changes.
+- **Boot task:** a task called "X-Ray server" starts the app at boot, before anyone logs in, and re-checks every morning at 08:30.
+- **Keeper:** `scripts\serve-forever.ps1` restarts the app 10 s after a crash.
+- **Tailscale:** turn on unattended mode once with `tailscale set --unattended=true`.
+- **After changing the code:** run `scripts\restart-server.ps1`. No admin rights are needed.
+- **Undo:** run `scripts\install-server.ps1 -Uninstall`.
+
+Only one copy runs at a time: `run.py` refuses to start when one is already serving. `scripts\start.ps1` then just opens the page.
 
 ## Running by hand
 
@@ -99,7 +132,7 @@ cd backend
 .venv\Scripts\python.exe -m tests.offline_check
 ```
 
-This runs 70 checks against a fake Fyers client and needs no keys or network. It covers the replay, live, restart and end-of-day paths, the options rules and journal, the views, news tagging, the market parsers, the chart analysis, alerts and the scanner.
+This runs 81 checks against a fake Fyers client and needs no keys or network. It covers the replay, live, restart and end-of-day paths, the options rules and journal, the views, news tagging, the market parsers, the chart analysis, alerts, the scanner and who may open the app (this PC, Tailscale logins, the password link).
 
 ## Project layout
 

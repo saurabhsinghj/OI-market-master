@@ -1,3 +1,4 @@
+import { viewer } from './viewer'
 /** Price alerts and toasts, shared by the chart, the alerts panel and the WebSocket handler. */
 
 export interface PriceAlert {
@@ -136,6 +137,7 @@ function beep() {
 /** a fired alert pushed by the server */
 export function alertFired(a: PriceAlert) {
   set({ alerts: [a, ...state.alerts.filter((x) => x.id !== a.id)] })
+  if (viewer.guest) return          // the owner's alerts: no toast, tone or notification on a guest's screen
   const body = `${a.cond === 'above' ? 'Crossed above' : 'Fell below'} ${a.price.toLocaleString('en-IN')} · now ${
     a.fired_px?.toLocaleString('en-IN') ?? '—'}${a.note ? ` · ${a.note}` : ''}`
   toast({ title: `🔔 ${a.label}`, body, tone: a.cond === 'above' ? 'up' : 'down', sym: a.sym }, 0)

@@ -460,7 +460,51 @@ async def main() -> None:
         got = str(exc)
     check(got is not None and "ANTHROPIC_API_KEY" in got and ai.status()["state"] == "no-key",
           "ai: without a key the AI says how to turn it on and makes no call")
+    check_access(tmp)
     print("\nAll offline checks passed.")
+
+
+def check_access(tmp: Path) -> None:
+    """Who may come in: this PC, Tailscale logins, and public-link visitors with the shared password."""
+    import time
+    from app import access
+    access.RUNTIME_DIR = tmp                      # signing key in the temp folder, not runtime/
+    pw = ["test-pass"]
+    access.password = lambda: pw[0]
+    ts = "pc.tailnet.ts.net"
+    pub = {"host": ts, "tailscale-funnel-request": "?1", "x-forwarded-for": "203.0.113.7", "x-forwarded-host": ts}
+    w = access.identify({"host": "127.0.0.1:8000"}, "127.0.0.1", {})
+    check(w.kind == "owner" and w.ok and not w.guest, "access: a browser on this PC is the owner, no password")
+    w = access.identify({"host": "evil.example"}, "127.0.0.1", {})
+    check(w.kind == "public" and not w.ok, "access: a foreign Host name on this PC is not the owner (DNS rebinding)")
+    w = access.identify({"host": ts, "tailscale-user-login": "friend@example.com", "x-forwarded-for": "100.64.0.3"},
+                        "127.0.0.1", {})
+    check(w.kind == "tailnet" and w.ok and w.guest, "access: another Tailscale login may view only")
+    w = access.identify(pub, "127.0.0.1", {})
+    check(w.kind == "public" and not w.ok and w.ip == "203.0.113.7", "access: a public-link visitor needs the password")
+    good = access.make_cookie()
+    w = access.identify(pub, "127.0.0.1", {access.COOKIE: good})
+    check(w.ok and w.guest, "access: with the signed cookie a public visitor may view only")
+    ver, exp, sig = good.split(".")
+    bad = [f"{ver}.{int(exp) + 999}.{sig}", f"{ver}.{exp}.{sig[:-1]}{'0' if sig[-1] != '0' else '1'}",
+           f"{ver}.{int(time.time()) - 5}.{sig}", "junk", ""]
+    check(not any(access.cookie_valid(c) for c in bad), "access: edited, expired or junk cookies are refused")
+    pw[0] = "new-pass"
+    check(not access.cookie_valid(good), "access: changing the password signs everyone out")
+    check(access.check_password("new-pass") and access.check_password(" new-pass ")
+          and not access.check_password("test-pass"), "access: password check (spaces around it ignored)")
+    pw[0] = ""
+    check(not access.check_password("") and not access.cookie_valid(access.make_cookie()),
+          "access: an empty GUEST_PASSWORD keeps the public link closed")
+    for _ in range(access.FAIL_PER_IP):
+        access.failed("198.51.100.1")
+    check(access.locked("198.51.100.1") > 0 and access.locked("198.51.100.2") == 0,
+          "access: 5 wrong passwords lock that address only")
+    check(access.same_origin({"host": ts, "origin": f"https://{ts}"})
+          and not access.same_origin({"host": ts, "origin": "https://evil.example"})
+          and not access.same_origin({"host": ts, "origin": "null"})
+          and access.same_origin({"host": "127.0.0.1:8000", "origin": "http://localhost:5173"}),
+          "access: requests sent by other sites are told apart")
 
 
 if __name__ == "__main__":

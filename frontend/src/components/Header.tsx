@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Snapshot, Status, StockRow, XView } from '../types'
 import { fmtDate, fmtPct, fmtPrice } from '../utils'
 import MarketStrip from './MarketStrip'
+import { viewer } from '../viewer'
 
 interface Props {
   snap: Snapshot | null
@@ -41,6 +42,7 @@ export default function Header({ snap, version, status, connected, fontsReady, v
             <i className={(snap.index.pct ?? 0) >= 0 ? 'up' : 'down'}>{fmtPct(snap.index.pct)}</i>
           </span>
         )}
+        {viewer.guest && <span className="pill guest" data-tip="pill.guest" data-tip-now={viewer.name ? `signed in to Tailscale as ${viewer.name}` : undefined}>VIEW ONLY</span>}
         <StatusPill snap={snap} status={status} connected={connected} onOpenPanel={onOpenPanel} />
       </div>
       <div className="hdr-row2">
@@ -79,7 +81,9 @@ function StatusPill({ snap, status, connected, onOpenPanel }: {
   }
   if (status && !status.auth.loggedIn) {
     return status.auth.credentials
-      ? <a className="pill err" href="/login" data-tip="pill.login">LOGIN TO FYERS</a>
+      ? viewer.guest
+        ? <span className="pill err" data-tip="pill.login" data-tip-now="the owner has not logged in to Fyers today">NOT LOGGED IN</span>
+        : <a className="pill err" href="/login" data-tip="pill.login">LOGIN TO FYERS</a>
       : <button className="pill err" data-tip="pill.login" data-tip-now="FYERS_APP_ID / FYERS_SECRET are not in .env" onClick={onOpenPanel}>FYERS KEYS MISSING</button>
   }
   if (snap?.phase === 'open') return <button className="pill live" data-tip="pill.live" onClick={onOpenPanel}><span className="dot" />LIVE · {snap.asof}</button>

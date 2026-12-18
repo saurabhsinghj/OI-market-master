@@ -27,7 +27,7 @@ from .clock import SESSION_MINUTES, candle_index
 from .config import DATA_DIR
 from .context import Ctx
 from .engine import Engine, Item
-from .fyers.client import FyersError, NotLoggedIn
+from .fyers.client import BudgetExceeded, FyersError, NotLoggedIn
 from .universe import Stock
 
 log = logging.getLogger("views")
@@ -217,8 +217,18 @@ class OptionXray:
                 raw = await client.history(x.st.eq, "1", day, day)
             except NotLoggedIn:
                 return
+            except BudgetExceeded as exc:
+                # The day's allowance for history is used up (e.g. a restart late in the day): show the
+                # minutes saved earlier for every contract left, rather than nothing.
+                log.warning("Option minute candles: %s; using the minutes saved earlier", exc)
+                for y in todo[n - 1:]:
+                    if have.get(y.st.eq):
+                        self.fill(y, have[y.st.eq])
+                break
             except FyersError as exc:
                 log.warning("%s candles: %s", x.st.eq, exc)
+                if have.get(x.st.eq):
+                    self.fill(x, have[x.st.eq])
                 continue
             if e is not self.engine:
                 return                  # rebuilt for a new day meanwhile

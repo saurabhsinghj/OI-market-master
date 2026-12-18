@@ -29,6 +29,10 @@ add('nav.tips', 'Explanations on hover',
   'Turns these hover explanations on or off. On a touch screen, press and hold an item to see its explanation.',
   'Every number and line in the app has one.',
   'Turn them off once you know the screen; turn them on again any time.')
+add('nav.fx', 'Live effects',
+  'Numbers flash green when they tick up and red when they tick down; small packets travel along the X-Ray flows, the "now" edge pulses and a light sweeps the top of the screen when new data arrives.',
+  'They show at a glance what just changed and that the feed is alive.',
+  'A frozen screen with no flashes during market hours means the feed has stopped: check the LIVE pill. Turn effects off on a slow phone to save battery.')
 add('nav.settings', 'Settings',
   'Fyers login and API use, data source (live, demo, replay), the X-Ray Y-axis, explanations and layout reset.',
   'The daily Fyers login and the replay of past days live here.',
@@ -37,6 +41,7 @@ add('pill.live', 'Live data',
   'Prices update every minute from Fyers. The time is the last minute the app processed.',
   'Shows how fresh the screen is.',
   'If the time stops moving during market hours, the data is stale: do not act on it.')
+add('pill.guest', 'View only', 'You are looking at someone else\'s terminal, shared with you over Tailscale.', 'Settings, alerts, the AI and the Fyers login belong to the owner, so those buttons are hidden.', 'Charts show the candles already stored. Ideas are rule-based paper trades, not advice.')
 add('pill.closed', 'Market closed', 'Showing the last session\'s final picture.', 'Outside 09:15–15:30 nothing updates.', 'Use it to plan levels for the next session.')
 add('pill.replay', 'Replay', 'A past day is being replayed minute by minute. Nothing here is live.', 'For practice and for checking how the screen behaved on a past day.', 'Never trade off a replay.')
 add('pill.demo', 'Demo data', 'Synthetic prices for trying the screen without a Fyers login.', 'Shown until live data is connected.', 'Not real prices: do not trade off them.')
@@ -110,7 +115,10 @@ add('xr.rack', 'Rack: today\'s ranking',
   'Every stock as one bar, strongest at the top, weakest at the bottom. Brackets mark the stocks on the boards; curves link each one to its tile.',
   'Shows how the whole field is spread right now.',
   'A tall green bracket means many strong names. Watch which stocks enter and leave the brackets.')
-add('xr.count', 'Counts', 'Left: stocks tracked in this view. Right: stocks currently on the two boards.', 'Shows how many qualify for the boards.', 'Fewer board stocks than usual = a quiet, range-bound session.')
+add('xr.count', 'Counts',
+  'Left badge (on the rack\'s left edge): every stock or option contract tracked in this view, one line each. Right badge: how many of them are on the Bullish + Bearish boards right now (at most 20 + 20). A badge glows when its number changes.',
+  'Shows how many qualify for the boards out of the whole field.',
+  'Fewer board names than usual = a quiet, range-bound session; a full 20 on one side and few on the other = a one-way day.')
 add('xr.time', 'Time axis', '09:15 to the latest minute. The last label is the time of the newest data.', 'Shows how far into the session we are.', 'Moves in the first and last hour are usually the largest.')
 
 // ---- boards and tiles ------------------------------------------------------------------------------

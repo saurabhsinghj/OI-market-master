@@ -1051,3 +1051,89 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 }
 @media (max-width: 900px) { .mglobal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .mglobal { grid-template-columns: minmax(0, 1fr); } .opt-top .ostat { height: 36px; padding: 0 7px; } }
+
+/* ---- view-only guests (shared over Tailscale): the server refuses their changes; hide those buttons ---- */
+body.guest .owner-only { display: none !important; }
+.pill.guest { color: #9cc2ff; border-color: rgba(47, 123, 255, 0.45); background: rgba(47, 123, 255, 0.1); cursor: default; }
+
+/* ---- live effects (fx.ts; Settings › Live effects; off with "reduce motion") ---- */
+body::before {
+  content: ''; position: fixed; inset: -15%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(520px 360px at 22% 30%, rgba(25, 230, 160, 0.045), transparent 70%),
+    radial-gradient(640px 440px at 78% 72%, rgba(47, 123, 255, 0.055), transparent 70%),
+    radial-gradient(420px 300px at 60% 15%, rgba(255, 61, 110, 0.03), transparent 70%);
+  animation: fxDrift 38s ease-in-out infinite alternate;
+}
+@keyframes fxDrift { to { transform: translate3d(4%, -3%, 0) scale(1.06); } }
+
+/* pages and their panels come in instead of popping */
+.page-in { animation: fxPage 0.38s ease-out; }
+@keyframes fxPage { from { opacity: 0; transform: translateY(6px); } }
+.page-in .opanel, .page-in .ostat, .page-in .board { animation: fxCard 0.5s ease-out backwards; }
+.page-in .opanel:nth-child(2), .page-in .ostat:nth-child(2), .page-in .board.bear { animation-delay: 0.06s; }
+.page-in .opanel:nth-child(3), .page-in .ostat:nth-child(3) { animation-delay: 0.12s; }
+.page-in .opanel:nth-child(4), .page-in .ostat:nth-child(4) { animation-delay: 0.18s; }
+.page-in .opanel:nth-child(n+5), .page-in .ostat:nth-child(n+5) { animation-delay: 0.24s; }
+@keyframes fxCard { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+
+/* LIVE pill: a radar ping around the dot */
+.pill.live .dot { position: relative; }
+.pill.live .dot::after {
+  content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid var(--bull);
+  animation: fxPing 1.6s cubic-bezier(0, 0.6, 0.4, 1) infinite;
+}
+@keyframes fxPing { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.4); opacity: 0; } }
+
+/* new data: a light sweeps the top edge (fx.ts beat()) */
+.fx-beat {
+  position: fixed; top: 0; left: 0; z-index: 300; width: 32vw; height: 2px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(25, 230, 160, 0.9), #fff, rgba(47, 123, 255, 0.9), transparent);
+  box-shadow: 0 0 10px rgba(25, 230, 160, 0.7);
+}
+
+/* board corners breathe; the biggest tiles get a slow sheen */
+.board::before, .board::after { animation: fxCorner 2.8s ease-in-out infinite; }
+.board.bear::before, .board.bear::after { animation-delay: 1.4s; }
+@keyframes fxCorner { 50% { opacity: 0.4; } }
+.tile.xl::after, .tile.l::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.075) 50%, transparent 65%);
+  animation: fxSheen 7s ease-in-out infinite;
+}
+.bcol .tile:nth-child(2)::after { animation-delay: 1.2s; }
+.bcol .tile:nth-child(3)::after { animation-delay: 2.4s; }
+.bcol .tile:nth-child(4)::after { animation-delay: 3.6s; }
+.bcol .tile:nth-child(5)::after { animation-delay: 4.8s; }
+@keyframes fxSheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* progress bars slide instead of jumping, with a shimmer */
+.note .prog i { transition: width 0.6s ease-out; overflow: hidden; }
+.note .prog i::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+  animation: fxShimmer 1.3s linear infinite;
+}
+@keyframes fxShimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* "Connecting…": a radar sweep */
+.chart.loading { gap: 12px; align-content: center; }
+.fx-radar {
+  width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(25, 230, 160, 0.35);
+  background: conic-gradient(from 0deg, rgba(25, 230, 160, 0.55), transparent 28%, transparent);
+  animation: fxSpin 1.4s linear infinite; box-shadow: 0 0 18px rgba(25, 230, 160, 0.15);
+}
+@keyframes fxSpin { to { transform: rotate(1turn); } }
+
+/* the page you are on glows in the rail */
+.rail button { transition: color 0.2s, background 0.2s, box-shadow 0.2s; }
+.rail button.on { box-shadow: 0 0 12px rgba(25, 230, 160, 0.18), inset 0 0 0 1px rgba(25, 230, 160, 0.25); }
+.opanel { transition: border-color 0.25s, box-shadow 0.25s; }
+.opanel:hover { border-color: rgba(255, 255, 255, 0.13); box-shadow: 0 0 16px rgba(47, 123, 255, 0.07); }
+
+/* off: Settings switch, or the device asks for reduced motion (fx.ts sets .nofx on <html>) */
+.nofx body::before, .nofx .page-in, .nofx .page-in .opanel, .nofx .page-in .ostat, .nofx .page-in .board,
+.nofx .pill.live .dot::after, .nofx .board::before, .nofx .board::after, .nofx .tile::after,
+.nofx .note .prog i::after { animation: none !important; }
+.nofx .tile::after, .nofx .pill.live .dot::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .fx-radar { animation-duration: 4s; } }

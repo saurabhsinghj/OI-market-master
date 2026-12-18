@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import { setTipsOn, tipsStore } from '../tipcore'
+import { fxStore, setFxOn } from '../fx'
 import { resetLayout } from './Layout'
 import type { Snapshot, Status, YMode } from '../types'
 
@@ -64,7 +65,7 @@ export default function ControlPanel({ snap, status, yMode, setYMode, onClose, o
           {auth?.credentials && (
             <p>
               {auth.loggedIn ? <span className="ok">Logged in</span> : <span className="bad">Not logged in</span>}{' '}
-              <a className="btn" href="/login">{auth.loggedIn ? 'Login again' : 'Login to Fyers'}</a>
+              <a className="btn owner-only" href="/login">{auth.loggedIn ? 'Login again' : 'Login to Fyers'}</a>
             </p>
           )}
           {api && (
@@ -76,7 +77,7 @@ export default function ControlPanel({ snap, status, yMode, setYMode, onClose, o
           )}
         </section>
 
-        <section>
+        <section className="owner-only">
           <h4>Data source</h4>
           <div className="row">
             <button className={snap?.mode === 'live' ? 'btn on' : 'btn'} disabled={busy} onClick={() => post({ mode: 'live' })}>
@@ -88,7 +89,7 @@ export default function ControlPanel({ snap, status, yMode, setYMode, onClose, o
           </div>
         </section>
 
-        <section>
+        <section className="owner-only">
           <h4>Replay a past day</h4>
           <div className="row">
             <label>Date <input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
@@ -126,6 +127,7 @@ export default function ControlPanel({ snap, status, yMode, setYMode, onClose, o
 
 function LayoutSection() {
   const tips = useSyncExternalStore(tipsStore.subscribe, tipsStore.get)
+  const fx = useSyncExternalStore(fxStore.subscribe, fxStore.get)
   const [done, setDone] = useState(false)
   return (
     <section>
@@ -133,6 +135,9 @@ function LayoutSection() {
       <div className="row">
         <button className={tips ? 'btn on' : 'btn'} data-tip="nav.tips" onClick={() => setTipsOn(!tips)}>
           Explanations on hover: {tips ? 'ON' : 'OFF'}
+        </button>
+        <button className={fx ? 'btn on' : 'btn'} data-tip="nav.fx" onClick={() => setFxOn(!fx)}>
+          Live effects: {fx ? 'ON' : 'OFF'}
         </button>
         <button className="btn" data-tip="lay.reset" onClick={() => {
           resetLayout()
@@ -142,7 +147,7 @@ function LayoutSection() {
       </div>
       <p className="muted">
         Drag the thin handles between panels to resize them (double-click a handle to reset it). ⤢ makes a panel fill the
-        screen. Sizes are saved on this device. On a phone or tablet, press and hold anything to see its explanation.
+        screen. Sizes are saved on this device. Live effects flash numbers green or red as they tick and animate the X-Ray flows; turn them off on a slow phone. On a phone or tablet, press and hold anything to see its explanation.
       </p>
     </section>
   )

@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import signal
+import threading
 import time
 from contextlib import asynccontextmanager, suppress
 from datetime import date
@@ -10,7 +13,8 @@ from html import escape
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
 from .clock import SESSION_MINUTES, now_ist, parse_label, phase
@@ -21,6 +25,7 @@ from .fyers.client import FyersClient, RateLimiter
 from .hub import Hub
 from .options import INDICES, OptionsService, journal_summary
 from .views import Views
+from . import access
 from .ai import AIService, AIUnavailable
 from .charts import RES as CHART_RES, ChartService
 from .alerts import AlertService
@@ -75,6 +80,27 @@ def _quiet_resets(loop: asyncio.AbstractEventLoop, context: dict) -> None:
     loop.default_exception_handler(context)
 
 
+RESTART_FLAG = RUNTIME_DIR / "restart.request"
+SERVER = None      # the uvicorn.Server, set by run.py
+
+
+async def _restart_watch() -> None:
+    """scripts\\restart-server.ps1 drops RESTART_FLAG: shut down cleanly so the keeper
+    (scripts\\serve-forever.ps1) starts the new code. Needs no admin rights."""
+    RESTART_FLAG.unlink(missing_ok=True)
+    while True:
+        await asyncio.sleep(3)
+        if RESTART_FLAG.exists():
+            RESTART_FLAG.unlink(missing_ok=True)
+            log.warning("Restart requested: shutting down so the keeper starts the new code")
+            threading.Timer(25, lambda: os._exit(0)).start()    # in case the clean shutdown hangs
+            if SERVER is not None:
+                SERVER.should_exit = True
+            else:
+                signal.raise_signal(signal.SIGINT)
+            return
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     asyncio.get_running_loop().set_exception_handler(_quiet_resets)
@@ -98,7 +124,7 @@ async def lifespan(_app: FastAPI):
     S.market.news_hooks.append(S.ai.wake_news)
     S.tasks = [asyncio.create_task(S.views.refresh_members()), asyncio.create_task(S.market.run()),
                asyncio.create_task(S.model.run()), asyncio.create_task(S.ai.run()),
-               asyncio.create_task(S.alerts.run())]
+               asyncio.create_task(S.alerts.run()), asyncio.create_task(_restart_watch())]
     S.options_task = asyncio.create_task(S.options.run())
     log.info("Ready: http://%s:%d  (mode: %s)", settings.host, settings.port, S.runner.kind)
     yield
@@ -119,6 +145,92 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan, title="F&O X-Ray")
+# Compress replies: the X-Ray snapshot is ~1.1 MB of JSON (~0.3 MB gzipped), which matters on a phone
+# over the public link. Added before the access gate, so it runs inside it: whatever the gate lets through
+# is compressed.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
+
+
+def who(request: Request) -> access.Who:
+    w = getattr(request.state, "who", None)
+    if w is None:
+        w = access.identify(request.headers, request.client.host if request.client else "", request.cookies)
+    return w
+
+
+def viewer(request: Request) -> tuple[bool, str]:
+    """(guest, name): see access.py for how visitors are told apart."""
+    w = who(request)
+    return w.guest, w.name
+
+
+@app.middleware("http")
+async def gate(request: Request, call_next):
+    w = request.state.who = who(request)
+    path = request.url.path
+    if w.kind == "public":
+        if path == "/robots.txt":
+            return PlainTextResponse("User-agent: *\nDisallow: /\n")
+        if path != "/access":
+            if not w.ok:
+                if path.startswith("/api/"):
+                    return JSONResponse({"detail": "Password needed"}, status_code=401)
+                return RedirectResponse("/access", status_code=303)
+            if access.too_busy(w.ip):
+                return JSONResponse({"detail": "Too many requests: slow down"}, status_code=429)
+    if request.method not in ("GET", "HEAD") and not access.same_origin(request.headers):
+        return JSONResponse({"detail": "Request from another site refused"}, status_code=403)
+    if w.guest and path != "/access":
+        if request.method not in ("GET", "HEAD") or path.startswith(("/login", "/callback")):
+            return JSONResponse({"detail": "View only: only the owner can change this."}, status_code=403)
+    resp = await call_next(request)
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    if w.kind == "public":
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+        resp.headers["Referrer-Policy"] = "same-origin"   # no-referrer would make form posts send Origin: null
+    return resp
+
+
+@app.get("/access")
+async def access_page(request: Request):
+    if who(request).kind != "public":
+        return RedirectResponse("/", status_code=303)
+    if who(request).ok:
+        return RedirectResponse("/", status_code=303)
+    if not access.password():
+        return HTMLResponse(access.page("This link is turned off.", closed=True), status_code=403)
+    return HTMLResponse(access.page(), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/access")
+async def access_login(request: Request):
+    w = who(request)
+    if w.kind != "public":
+        return RedirectResponse("/", status_code=303)
+    if not access.password():
+        return HTMLResponse(access.page("This link is turned off.", closed=True), status_code=403)
+    wait = access.locked(w.ip)
+    if wait:
+        return HTMLResponse(access.page(f"Too many wrong tries. Try again in {wait // 60 + 1} min."), status_code=429)
+    body = await request.body()
+    given = (parse_qs(body[:4096].decode("utf-8", "replace")).get("password") or [""])[0]
+    if not access.check_password(given):
+        access.failed(w.ip)
+        log.warning("Public link: wrong password from %s", w.ip)
+        await asyncio.sleep(1)
+        return HTMLResponse(access.page("Wrong password."), status_code=401)
+    log.info("Public link: %s signed in", w.ip)
+    resp = RedirectResponse("/", status_code=303)
+    resp.set_cookie(access.COOKIE, access.make_cookie(), max_age=access.COOKIE_DAYS * 86400,
+                    httponly=True, secure=True, samesite="lax", path="/")
+    return resp
+
+
+@app.get("/api/whoami")
+async def whoami(request: Request):
+    guest, name = viewer(request)
+    return {"guest": guest, "name": name}
 
 
 def status_payload() -> dict:
@@ -158,14 +270,19 @@ async def options(idx: str = "NIFTY"):
 
 
 @app.get("/api/chart")
-async def chart(sym: str | None = None, view: str | None = None, s: str | None = None, res: str = "5",
-                local: int = 0):
+async def chart(request: Request, sym: str | None = None, view: str | None = None, s: str | None = None,
+                res: str = "5", local: int = 0):
     """Candles of one stock / option contract / index. local=1 (hover) never calls Fyers."""
+    guest = viewer(request)[0]
+    if guest:
+        local = 1          # guests see stored candles only: their clicks never spend the owner's Fyers calls
     if res.upper() != "D" and res not in CHART_RES:
         raise HTTPException(400, f"res must be one of {', '.join(CHART_RES)}")
     out = await S.charts.payload(sym, view, s, res, bool(local))
     if out is None:
         raise HTTPException(404, "Unknown symbol")
+    if guest and not out.get("candles"):
+        out["note"] = "View only: this chart hasn't been loaded on the owner's screen yet. Try another timeframe."
     return out
 
 
@@ -405,6 +522,10 @@ async def callback(request: Request):
 
 @app.websocket("/ws")
 async def websocket(ws: WebSocket):
+    w = access.identify(ws.headers, ws.client.host if ws.client else "", ws.cookies)
+    if not w.ok or (w.kind == "public" and not access.same_origin(ws.headers)):
+        await ws.close(code=1008)          # refused before the handshake completes: the browser sees 403
+        return
     await ws.accept()
     S.ctx.hub.add(ws)
     try:
@@ -425,5 +546,7 @@ async def frontend(path: str):
     if path:
         f = (FRONTEND_DIST / path).resolve()
         if f.is_file() and FRONTEND_DIST.resolve() in f.parents:
+            if path.startswith("assets/"):     # file names carry a content hash: safe to keep for a year
+                return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"})
             return FileResponse(f)
     return FileResponse(index, headers={"Cache-Control": "no-store"})

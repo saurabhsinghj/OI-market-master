@@ -9,6 +9,14 @@ export interface ChartGeom {
   rack: Map<string, { x: number; y: number }>
   zeroY: number
   rackRight: number
+  rackLeft?: number
+  top?: number
+  bottom?: number
+  // live effects (Flows) draw over these: the board brackets, their dots, the two count badges, the zero line start
+  x0?: number
+  brackets?: { x: number; y: number; w: number; h: number; bull: boolean; n: number }[]
+  dots?: { x: number; y: number; bull: boolean }[]
+  tags?: { x: number; y: number; w: number; h: number; text: string }[]
 }
 
 interface Props {
@@ -424,6 +432,9 @@ export default function Chart(props: Props) {
     ctx.restore()
 
     const rack = new Map<string, { x: number; y: number }>()
+    const brackets: NonNullable<ChartGeom['brackets']> = []
+    const dots: NonNullable<ChartGeom['dots']> = []
+    const tags: NonNullable<ChartGeom['tags']> = []
     const rowOf = new Map(rows.map((r) => [r.s, r]))
     for (const kind of ['bull', 'bear'] as const) {
       const ys: number[] = []
@@ -439,6 +450,7 @@ export default function Chart(props: Props) {
         const bot = Math.min(L.y1 + 4, Math.max(...ys) + half + 2)
         const c = kind === 'bull' ? BULL : BEAR
         bracket(ctx, L.rx0, top, rackW, bot - top, c)
+        brackets.push({ x: L.rx0, y: top, w: rackW, h: bot - top, bull: kind === 'bull', n: snap.boards[kind].length })
         ctx.save()
         ctx.fillStyle = rgba(c, 0.95)
         ctx.shadowColor = rgba(c, 1)
@@ -453,6 +465,7 @@ export default function Chart(props: Props) {
           const fx = ((it.s.charCodeAt(0) * 37 + it.s.length * 11 + it.rank * 53) % 100) / 100
           ctx.beginPath()
           ctx.arc(L.rx0 + 8 + fx * (rackW - 18), r.y, 1.2, 0, Math.PI * 2)
+          dots.push({ x: L.rx0 + 8 + fx * (rackW - 18), y: r.y, bull: kind === 'bull' })
           ctx.fill()
         }
         ctx.restore()
@@ -473,6 +486,7 @@ export default function Chart(props: Props) {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(text, bx + w / 2, yz - 9.5)
+      tags.push({ x: bx, y: yz - 17, w, h: 14, text })
     }
     tag(String(snap.breadth.total), L.rx0 - 4, 'right')
     tag(String(snap.boards.bull.length + snap.boards.bear.length), L.rx1 + 2 > L.W - 30 ? L.rx1 - 30 : L.rx1 + 2, 'left')
@@ -506,7 +520,7 @@ export default function Chart(props: Props) {
     })
     hitsRef.current = hits
 
-    geom.current = { canvas, rack, zeroY: yz, rackRight: L.rx1 }
+    geom.current = { canvas, rack, zeroY: yz, rackRight: L.rx1, rackLeft: L.rx0, top: L.y0, bottom: L.y1, x0: L.x0, brackets, dots, tags }
     onGeom()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, size, yMode, guides, fontsReady])
